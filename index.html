@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Micro-Habit — Desk Companion</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="mhc-app">
+
+  <!-- ===== Left HUD: companion stats & daily habits ===== -->
+  <aside class="mhc-hud" aria-label="Companion status">
+    <div class="mhc-hud__pet-card">
+      <div id="pet-mount" class="mhc-pet-mount"></div>
+      <div class="mhc-hud__stage">
+        <span id="stage-label">Egg</span>
+        <div class="mhc-progress"><div id="stage-fill" class="mhc-progress__fill"></div></div>
+      </div>
+    </div>
+
+    <div class="mhc-hud__row">
+      <div class="mhc-chip" title="Coins">🪙 <span id="coin-count">0</span></div>
+      <div class="mhc-chip" title="Day streak">🔥 <span id="streak-count">0</span></div>
+      <div class="mhc-chip" title="Mood">💗 <span id="mood-pct">70%</span></div>
+    </div>
+
+    <h2 class="mhc-hud__heading">Daily rituals</h2>
+    <ul id="habit-list" class="mhc-habit-list"></ul>
+
+    <button id="btn-snapshot" class="mhc-btn mhc-btn--ghost">Save snapshot 📸</button>
+  </aside>
+
+  <!-- ===== Center stage: isometric room ===== -->
+  <main class="mhc-stage" aria-label="Companion's room">
+    <div class="mhc-iso-wrap">
+      <div class="mhc-iso-grid"></div>
+      <div class="mhc-iso-items"></div>
+    </div>
+    <div class="mhc-stage__hint">Drag items from the shop onto the floor. Click a placed item to pick it up.</div>
+  </main>
+
+  <!-- ===== Bottom dock: Pomodoro timer ===== -->
+  <footer class="mhc-dock" aria-label="Focus timer">
+    <div class="mhc-dock__mode">
+      <button id="mode-focus" class="mhc-mode-btn mhc-mode-btn--active" data-mode="focus">Focus</button>
+      <button id="mode-break" class="mhc-mode-btn" data-mode="break">Break</button>
+    </div>
+    <div id="timer-display" class="mhc-dock__time">25:00</div>
+    <div class="mhc-dock__controls">
+      <button id="btn-start" class="mhc-btn mhc-btn--primary">Start</button>
+      <button id="btn-pause" class="mhc-btn" disabled>Pause</button>
+      <button id="btn-skip" class="mhc-btn mhc-btn--ghost">Skip</button>
+    </div>
+    <div class="mhc-dock__misc">
+      <label class="mhc-toggle"><input id="toggle-sound" type="checkbox" checked /> Sound</label>
+      <label class="mhc-toggle"><input id="toggle-rain" type="checkbox" /> Rain</label>
+      <button id="btn-shop" class="mhc-btn mhc-btn--ghost">Shop 🛍️</button>
+      <button id="btn-debug" class="mhc-btn mhc-btn--ghost" title="Developer tools">Debug 🛠️</button>
+    </div>
+  </footer>
+
+  <!-- ===== Shop drawer (slides in from the right) ===== -->
+  <aside id="shop-drawer" class="mhc-drawer" aria-label="Shop" aria-hidden="true">
+    <div class="mhc-drawer__header">
+      <h2>Shop</h2>
+      <button id="btn-close-shop" class="mhc-btn mhc-btn--ghost">Close ✕</button>
+    </div>
+    <div id="shop-list" class="mhc-shop-list"></div>
+  </aside>
+
+  <!-- ===== Debug panel (hidden by default) ===== -->
+  <div id="debug-panel" class="mhc-debug" hidden>
+    <h3>Debug tools</h3>
+    <button id="dbg-add-xp" class="mhc-btn mhc-btn--ghost">+50 XP</button>
+    <button id="dbg-add-coins" class="mhc-btn mhc-btn--ghost">+100 coins</button>
+    <button id="dbg-finish-timer" class="mhc-btn mhc-btn--ghost">Finish timer now</button>
+    <button id="dbg-next-day" class="mhc-btn mhc-btn--ghost">Skip to next day</button>
+    <button id="dbg-export" class="mhc-btn mhc-btn--ghost">Export save</button>
+    <button id="dbg-reset" class="mhc-btn mhc-btn--danger">Hard reset</button>
+  </div>
+
+</div>
+
+<script src="js/state.js"></script>
+<script src="js/petEngine.js"></script>
+<script src="js/roomEngine.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/shareCard.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
