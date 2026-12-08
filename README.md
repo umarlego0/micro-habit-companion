@@ -1,116 +1,145 @@
-# Micro-Habit — Desk Companion
+# Micro-Habit — Desk Companion (3D)
 
 A zero-backend, zero-build-step productivity companion. Finish focus
 sprints and daily rituals to grow a small creature and decorate its
-isometric room. Everything is pure HTML5 + CSS3 + vanilla ES6+;
-there is no bundler, no npm install, and no server required beyond
-whatever you use to serve static files.
+isometric room — now rendered in real-time WebGL via Three.js, loaded
+straight from a CDN with no `npm install` and no bundler.
 
-## Phase 1 — this build
+## Run it
 
-**What's here:** the full, runnable web app described in the brief.
+```bash
+cd micro-habit-companion
+python3 -m http.server 8080
+# then open http://localhost:8080
+```
 
-### Run it
+A static server is required this time (not optional, as the old 2D
+build's `file://` fallback was) — browsers block ES module `import`
+statements from `file://` URLs, and `js/app.js`, `js/scene3d.js`, and
+`js/assets3d.js` are all loaded as modules. Any static file server
+works identically: `npx serve .`, VS Code "Live Server", GitHub Pages,
+etc. There's nothing to build.
 
-Any of these work:
+## What changed from the 2D build
 
-- **Double-click `index.html`** — works, but some browsers restrict
-  `localStorage`/`Notification` on the `file://` origin. If habits
-  don't persist across reloads, use one of the options below instead.
-- **Local static server (recommended):**
-  ```bash
-  cd micro-habit-companion
-  python3 -m http.server 8080
-  # then open http://localhost:8080
-  ```
-  or `npx serve .` if you have Node available.
-- Any other static file server (VS Code "Live Server", `caddy file-server`, etc.) works identically — there's nothing to build.
-
-### What to try
-
-- **Habits** (left panel) — check off a daily ritual for instant XP/coins and a happy bounce.
-- **Focus timer** (bottom dock) — Start a 25-minute focus sprint. The countdown is drift-free (it targets an absolute end-time, not a decrementing counter), so it stays accurate even if the tab is backgrounded. Completing a focus session grows your companion and updates the tab title live.
-- **Shop** (🛍️ button) — spend coins on furniture, then drag it from the drawer onto the isometric floor. Click a placed item to pick it up again.
-- **Sound** — a small procedural Web Audio engine provides event chimes and an optional looping rain bed; nothing is loaded from disk.
-- **Snapshot** (📸) — renders the current pet + stats to a canvas and downloads it as a PNG, for sharing progress.
-- **Debug panel** (🛠️) — add XP/coins, force-finish the timer, jump to the next day (to test streaks/resets), export your save as JSON, or hard-reset.
+The CSS/SVG isometric stage (`petEngine.js` + `roomEngine.js`) has
+been replaced by a real WebGL scene. `state.js`, `timer.js`, and
+`audio.js` are **untouched** — same `localStorage` key
+(`mhc.save.v1`), same mutator methods, same drift-free timer, same
+procedural Web Audio chimes/rain. Old saves load exactly as before.
 
 ### Architecture
 
 ```
 micro-habit-companion/
-├── index.html        # DOM shell: HUD, iso-stage, timer dock, shop drawer, debug panel
-├── style.css         # Design tokens (CSS variables), isometric tile math, animations
+├── index.html         # Fullscreen <canvas id="webgl-canvas">, with a glass
+│                       #   HUD/dock/drawer/debug-panel floating on top
+├── style.css          # Glassmorphic dark-indigo overlay panels
+│                       #   (backdrop-filter blur) over the canvas
 ├── js/
-│   ├── state.js      # Single StateStore class — localStorage save, daily reset,
-│   │                 #   evolution stages, currency, habits, inventory, settings.
-│   │                 #   Everything else reads/writes through this; it's the only
-│   │                 #   module that touches localStorage.
-│   ├── petEngine.js  # Builds the companion's inline SVG per evolution stage/mood
-│   │                 #   and manages a tiny animation state machine (idle/happy/
-│   │                 #   focus/sleepy) via CSS classes + rAF-driven blinking.
-│   ├── roomEngine.js # Builds the isometric floor grid (diamond tiles via CSS
-│   │                 #   clip-path), and handles native HTML5 drag-and-drop of
-│   │                 #   furniture from the shop onto grid cells.
-│   ├── timer.js       # FocusTimer — a small EventTarget. Stores an absolute
-│   │                 #   `endAt` timestamp rather than ticking a counter down,
-│   │                 #   so background-tab throttling never causes drift. Syncs
-│   │                 #   document.title and fires a Web Notification on finish.
-│   ├── audio.js      # AudioEngine — procedural Web Audio API sounds only
-│   │                 #   (oscillator chimes + filtered-noise rain loop). No
-│   │                 #   audio files are loaded.
-│   └── shareCard.js  # Draws room/pet/stats onto an offscreen canvas and
-│   │                 #   downloads it as a PNG. No external libraries.
-│   └── app.js        # Thin wiring layer: DOM lookups + event listeners that
-│                      #   connect the modules above. Owns no game logic itself.
+│   ├── state.js       # UNCHANGED — StateStore, localStorage, daily reset,
+│   │                   #   evolution ladder, economy, habits, settings
+│   ├── timer.js       # UNCHANGED — drift-free FocusTimer (absolute endAt,
+│   │                   #   not a decrementing counter)
+│   ├── audio.js       # UNCHANGED — procedural Web Audio chimes + rain bed
+│   ├── assets3d.js    # NEW — pure mesh-builder factory (ES module). Every
+│   │                   #   builder (createCompanionMesh, createItemMesh,
+│   │                   #   createFloorTile, createRoomShell,
+│   │                   #   createRainParticles) returns a THREE.Group
+│   │                   #   pivoted at y=0 (bottom-center), so swapping a
+│   │                   #   builder's body for an imported .glb later is a
+│   │                   #   one-function change — scene3d.js never needs to
+│   │                   #   know whether it's holding primitives or a model.
+│   ├── scene3d.js      # NEW — SceneEngine: WebGLRenderer, orthographic
+│   │                   #   "isometric" camera + OrbitControls (rotate/zoom
+│   │                   #   only, no pan, clamped angles so the room stays
+│   │                   #   framed), the lighting rig (hemisphere + ambient +
+│   │                   #   a warm point "lamp" light + a cool directional
+│   │                   #   "moon" light), raycasting for both drag-and-drop
+│   │                   #   furniture placement and click-to-pick-up, the
+│   │                   #   rain particle system, and the pet's small
+│   │                   #   animation state machine (idle/happy/focus/
+│   │                   #   sleepy/celebrate — bob, sway, blink, bounce).
+│   ├── shareCard.js    # UPDATED — captures the *live* WebGL canvas
+│   │                   #   (renderer created with preserveDrawingBuffer:
+│   │                   #   true) via canvas.toDataURL-compatible drawImage,
+│   │                   #   composites it with a stats overlay on an
+│   │                   #   offscreen 2D canvas, downloads as PNG.
+│   └── app.js          # UPDATED — thin DOM/3D glue layer (ES module).
+│                        #   Same responsibilities as before: wires habit
+│                        #   checkboxes, the shop drawer, the timer buttons,
+│                        #   and the debug panel to store mutators and to
+│                        #   SceneEngine methods (setPetState, celebrate,
+│                        #   setRain, setDragItem).
 └── README.md
 ```
 
-**Data flow:** `state.js` is the only module with persistence logic.
-Every other module reads `window.MHC.store.data` and calls mutator
-methods (`addXP`, `completeHabit`, `recordFocusSession`, `buyItem`,
-`placeItem`, …); `app.js` subscribes once via `store.onChange(...)`
-and re-renders the whole UI on every state change. This keeps the
-render path simple and makes the save format easy to inspect/export
-(see the Debug panel's "Export save" button).
+**Load order in `index.html`:** `state.js` → `timer.js` → `audio.js` →
+`shareCard.js` run as classic scripts, synchronously, in that order,
+and populate `window.MHC`. `app.js` runs as an ES module (deferred by
+spec, so it executes after those), and its first lines `import` the
+scene engine and furniture catalog straight from `scene3d.js` /
+`assets3d.js`. `shareCard.js` only *reaches into* `window.MHC.scene`
+when the snapshot button is actually clicked, by which point `app.js`
+has long since run — so the classic/module split never causes a race.
 
-**Evolution stages** are defined as an XP ladder in `state.js`
-(`EVOLUTION_STAGES`) — edit thresholds or add new stages there, and
-add a matching entry to `BODY_COLORS` in `petEngine.js` (and
-`drawPet` in `shareCard.js`, so snapshots stay in sync).
+**Import map, not a bundler:** the `<script type="importmap">` block
+in `index.html`'s `<head>` maps the bare specifiers `three` and
+`three/addons/` to a pinned CDN build
+(`https://unpkg.com/three@0.160.0/...`). `assets3d.js` and
+`scene3d.js` then write ordinary `import * as THREE from 'three'`
+exactly as they would in a bundled project — the browser resolves it
+natively. This is why the app still needs zero `npm install` and zero
+Webpack/Vite step, and still deploys as-is to GitHub Pages.
 
-**Shop/furniture catalog** lives in `roomEngine.js` (`CATALOG`).
-Add an item there and add its id to `shopUnlocked` in `state.js`'s
-`DEFAULT_SAVE` to make it available from day one, or unlock it later
-via a gameplay hook (e.g. reaching a streak milestone).
+**Furniture catalog** lives in `assets3d.js` now (`CATALOG`), paired
+directly with its own `createItemMesh` switch case, so a furniture
+item's shop metadata (label/price/emoji) and its mesh builder can
+never drift out of sync the way two separate files could.
+
+**Companion pivoting:** every stage's mesh is built so the group's
+local origin sits at the creature's feet (`y = 0`), and `scene3d.js`
+positions the whole group by setting `.position` once — it never
+reaches inside to offset individual meshes. That's the contract a
+future hand-authored `.glb` export needs to satisfy to drop in as a
+replacement for `createCompanionMesh`.
+
+### Controls
+
+- **Drag to orbit, scroll/pinch to zoom** — `OrbitControls` is
+  active but clamped (no panning, limited polar/azimuth range) so the
+  room always stays readably framed; it can't be spun upside-down or
+  flown outside the walls.
+- **Shop → drag a furniture icon onto the floor** — this is still
+  native HTML5 drag-and-drop (`dragstart` on the shop item,
+  `dragover`/`drop` on the canvas); `scene3d.js` resolves the drop
+  point to a grid cell with a raycast against the floor tiles.
+- **Click a placed item** to pick it up again (raycast against placed
+  meshes instead of the floor).
+- **Rain toggle** now drives two things at once: the existing
+  procedural rain bed in `audio.js`, and a looping rain-drop particle
+  system (`createRainParticles`) added to the 3D scene.
 
 ### Known trade-offs in this pass
 
-- Furniture is drawn as emoji glyphs rather than bespoke pixel art —
-  keeps the project dependency-free and easy to re-skin; swap
-  `CATALOG[...].emoji` for an inline SVG string if you want custom art.
-- Placement is grid-snapped (no free placement/rotation) to keep the
-  isometric math simple and collision-free.
-- The daily reset / streak logic trusts the device clock (no server
-  time source), which is consistent with the "zero-backend" brief.
+- Furniture and the companion are still low-poly primitive blockouts
+  (spheres/cones/boxes), per the brief — swap a `case` in
+  `createItemMesh`/`createCompanionMesh` for a `GLTFLoader` call to
+  bring in real models without touching `scene3d.js`.
+- The window's starfield is a static `THREE.Points` cloud (no
+  procedural night sky); a weather-shader skybox would be a natural
+  Phase 1.5 addition.
+- Shadows are on for the lamp light and the floor/furniture, but kept
+  to a single 1024×1024 shadow map for performance; bump
+  `lampLight.shadow.mapSize` in `scene3d.js` if you want crisper
+  shadows and don't mind the cost.
 
 ## Phase 2 — desktop/mobile packaging (on hold)
 
-Per the brief, no Electron/Tauri/Capacitor files are included yet.
-Once Phase 1 is approved, this exact `index.html` / `style.css` / `js/`
-tree is meant to be wrapped as-is:
-
-- **Desktop (Tauri or Electron):** load `index.html` as the webview
-  entry point; `localStorage` continues to work unchanged. A
-  system-tray "mini-mode" would most naturally show just the pet
-  (`#pet-mount`) and timer dock in a small always-on-top window —
-  both are already isolated DOM regions, so no app logic changes
-  should be required, only a secondary minimal HTML entry point and
-  native tray/window configuration.
-- **Mobile (Capacitor):** the responsive breakpoint in `style.css`
-  (`@media (max-width: 760px)`) already stacks the HUD above the
-  stage for narrow viewports; Capacitor's local Notifications plugin
-  would replace the browser `Notification` call in `timer.js` behind
-  the same `settings.notifications` flag.
-
-No action needed here until Phase 1 is reviewed and signed off.
+Still on hold, per the brief. One note specific to this 3D pass: a
+Tauri/Electron wrapper should load `index.html` unchanged — the
+import map resolves over the network the same way inside a webview,
+so no bundling step is introduced by packaging either. If an offline
+build is ever wanted, the only change needed is vendoring the pinned
+`three@0.160.0` files locally and pointing the import map at them
+instead of `unpkg`.
