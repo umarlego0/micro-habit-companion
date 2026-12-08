@@ -1,5 +1,8 @@
 /* ===========================================================
    Micro-Habit Companion — design tokens
+   Same "desk-lamp at dusk" palette as before; the room itself
+   now lives in WebGL, so every panel here is a floating glass
+   overlay on top of a fullscreen canvas rather than a grid cell.
    =========================================================== */
 :root {
   --ink:        #141620;
@@ -15,6 +18,9 @@
   --parchment-dim: #C7C2D6;
   --muted:      #8D8AA0;
   --danger:     #D96E6E;
+
+  --glass-bg: rgba(29, 34, 51, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
 
   --radius-s: 8px;
   --radius-m: 14px;
@@ -36,79 +42,66 @@ html, body {
   overflow: hidden;
 }
 
-button {
-  font-family: inherit;
-  cursor: pointer;
+button { font-family: inherit; cursor: pointer; }
+
+.mhc-glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 
-/* ---------- layout shell ---------- */
+/* ---------- fullscreen WebGL stage ---------- */
+.mhc-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  touch-action: none; /* let OrbitControls own drag/pinch gestures */
+}
+
+/* ---------- overlay container: transparent, click-through except for its children ---------- */
 .mhc-app {
-  position: relative;
-  display: grid;
-  grid-template-columns: 272px 1fr;
-  grid-template-rows: 1fr auto;
-  height: 100vh;
-  width: 100vw;
-  gap: 1px;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.mhc-app > * {
+  pointer-events: auto;
 }
 
-/* ---------- HUD (left column) ---------- */
+/* ---------- HUD (floating top-left glass card) ---------- */
 .mhc-hud {
-  grid-row: 1 / 3;
-  background: var(--indigo-900);
-  border-right: 1px solid rgba(255,255,255,0.06);
-  padding: 20px 18px;
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  width: 258px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  border-radius: var(--radius-l);
+  padding: 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  overflow-y: auto;
-  z-index: 5;
+  gap: 14px;
+}
+.mhc-hud, .mhc-drawer, .mhc-dock, .mhc-debug {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 
 .mhc-hud__pet-card {
-  background: var(--indigo-800);
-  border-radius: var(--radius-l);
-  padding: 18px;
-  text-align: center;
+  background: rgba(36, 42, 66, 0.55);
   border: 1px solid rgba(255,255,255,0.05);
+  border-radius: var(--radius-m);
+  padding: 14px;
+  text-align: center;
 }
-
-.mhc-pet-mount {
-  width: 114px;
-  height: 114px;
-  margin: 0 auto 8px;
-}
-.mhc-pet-svg { width: 100%; height: 100%; overflow: visible; }
-.mhc-pet--blink .mhc-eye { transform: scaleY(0.1); }
-.mhc-eye { transform-origin: center; transition: transform 0.08s; transform-box: fill-box; }
-.mhc-pet--pulse .mhc-body { animation: mhc-bounce 0.5s ease; }
-.mhc-pet--celebrate .mhc-pet-svg { animation: mhc-spin-bounce 0.9s ease; }
-.mhc-pet--sleepy .mhc-body { opacity: 0.85; }
-
-@keyframes mhc-bounce {
-  0% { transform: scale(1); }
-  30% { transform: scale(1.1, 0.9) translateY(4px); }
-  60% { transform: scale(0.95, 1.08) translateY(-6px); }
-  100% { transform: scale(1); }
-}
-@keyframes mhc-spin-bounce {
-  0% { transform: translateY(0) rotate(0); }
-  40% { transform: translateY(-14px) rotate(-8deg); }
-  70% { transform: translateY(0) rotate(6deg); }
-  100% { transform: translateY(0) rotate(0); }
-}
-.mhc-body {
-  animation: mhc-idle 3.4s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-@keyframes mhc-idle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-
 .mhc-hud__stage {
-  margin-top: 10px;
   font-size: 14px;
   font-weight: 600;
   color: var(--parchment-dim);
@@ -117,7 +110,7 @@ button {
   height: 7px;
   background: rgba(255,255,255,0.08);
   border-radius: 99px;
-  margin-top: 7px;
+  margin-top: 8px;
   overflow: hidden;
 }
 .mhc-progress__fill {
@@ -128,13 +121,10 @@ button {
   transition: width 0.4s ease;
 }
 
-.mhc-hud__row {
-  display: flex;
-  gap: 8px;
-}
+.mhc-hud__row { display: flex; gap: 8px; }
 .mhc-chip {
   flex: 1;
-  background: var(--indigo-800);
+  background: rgba(36, 42, 66, 0.55);
   border-radius: var(--radius-s);
   padding: 8px 6px;
   text-align: center;
@@ -146,7 +136,7 @@ button {
 .mhc-hud__heading {
   font-size: 13px;
   color: var(--parchment-dim);
-  margin: 4px 0 -6px;
+  margin: 2px 0 -6px;
   font-weight: 600;
 }
 
@@ -162,7 +152,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--indigo-800);
+  background: rgba(36, 42, 66, 0.55);
   border-radius: var(--radius-s);
   padding: 10px 12px;
   font-size: 14px;
@@ -183,15 +173,8 @@ button {
   align-items: center;
   justify-content: center;
 }
-.mhc-habit--done {
-  border-color: var(--sage);
-  opacity: 0.78;
-}
-.mhc-habit--done button {
-  background: var(--sage);
-  border-color: var(--sage);
-  color: var(--ink);
-}
+.mhc-habit--done { border-color: var(--sage); opacity: 0.78; }
+.mhc-habit--done button { background: var(--sage); border-color: var(--sage); color: var(--ink); }
 
 /* ---------- buttons ---------- */
 .mhc-btn {
@@ -203,217 +186,51 @@ button {
   font-size: 14px;
   transition: filter 0.15s, transform 0.1s;
 }
-.mhc-btn:hover { filter: brightness(1.15); }
+.mhc-btn:hover { filter: brightness(1.18); }
 .mhc-btn:active { transform: scale(0.97); }
 .mhc-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .mhc-btn--primary { background: var(--amber); color: var(--ink); font-weight: 600; }
-.mhc-btn--ghost { background: transparent; border: 1px solid rgba(255,255,255,0.14); }
+.mhc-btn--ghost { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); }
 .mhc-btn--danger { background: var(--danger); color: var(--ink); }
 
-/* ---------- center stage / isometric diorama room ---------- */
-.mhc-stage {
-  position: relative;
-  background:
-    radial-gradient(ellipse at 50% 45%, rgba(62, 74, 118, 0.25), transparent 68%),
-    linear-gradient(180deg, #161A28 0%, #10131F 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.mhc-stars {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-.mhc-star {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: #EDE6DA;
-  opacity: 0.35;
-  animation: mhc-twinkle 4s ease-in-out infinite;
-}
-@keyframes mhc-twinkle {
-  0%, 100% { opacity: 0.15; transform: scale(0.9); }
-  50% { opacity: 0.65; transform: scale(1.25); }
-}
-
-.mhc-iso-wrap {
-  position: relative;
-  margin-top: 110px;
-  z-index: 2;
-  filter: drop-shadow(0 28px 36px rgba(0, 0, 0, 0.55));
-}
-
-.mhc-iso-wrap.mhc-stage--warm::after {
-  content: "";
-  position: absolute;
-  inset: -40px;
-  background: radial-gradient(circle at 55% 35%, rgba(242, 166, 90, 0.16), transparent 65%);
-  pointer-events: none;
-  z-index: 6;
-}
-
-.mhc-iso-walls {
-  position: absolute;
-  left: 0;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.mhc-win-rain {
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.mhc-stage--raining .mhc-win-rain {
-  opacity: 0.85;
-  animation: mhc-rain-fall 0.8s linear infinite;
-}
-@keyframes mhc-rain-fall {
-  0% { transform: translate(4px, -12px); }
-  100% { transform: translate(-4px, 12px); }
-}
-
-.mhc-iso-grid, .mhc-iso-items {
-  position: relative;
-  z-index: 2;
-}
-
-.mhc-tile {
-  position: absolute;
-  width: 96px;
-  height: 48px;
-  left: 50%;
-  top: 0;
-  margin-left: -48px;
-  background: #2C3450;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
-  transition: background 0.15s;
-}
-.mhc-tile:nth-child(even) {
-  background: #272E47;
-}
-.mhc-tile--hover {
-  background: var(--amber-dim) !important;
-}
-
-.mhc-iso-items {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.mhc-room-pet {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  margin-left: -34px;
-  width: 68px;
-  height: 68px;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.mhc-placed {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  margin-left: -42px;
-  width: 84px;
-  height: 84px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  pointer-events: auto;
-  cursor: pointer;
-  transition: filter 0.15s;
-}
-.mhc-placed:hover {
-  filter: brightness(1.14) drop-shadow(0 0 8px rgba(242, 166, 90, 0.45));
-}
-.mhc-placed--flat {
-  margin-left: -48px;
-  width: 96px;
-  height: 54px;
-  z-index: 1;
-}
-
-.mhc-item-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
+/* ---------- centered hint over the 3D room ---------- */
 .mhc-stage__hint {
-  position: absolute;
-  bottom: 14px;
+  position: fixed;
+  bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 12px;
   color: var(--muted);
-  background: rgba(20, 22, 32, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(20, 22, 32, 0.6);
+  border: 1px solid rgba(255,255,255,0.06);
   padding: 6px 14px;
   border-radius: 99px;
   z-index: 5;
   white-space: nowrap;
+  pointer-events: none;
 }
 
-/* ---------- bottom dock ---------- */
+/* ---------- bottom dock (floating glass bar) ---------- */
 .mhc-dock {
-  grid-column: 2;
-  background: var(--indigo-900);
-  border-top: 1px solid rgba(255,255,255,0.06);
-  padding: 12px 20px;
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-l);
+  padding: 12px 22px;
   display: flex;
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-  z-index: 5;
+  justify-content: center;
 }
-.mhc-dock__mode {
-  display: flex;
-  gap: 4px;
-  background: var(--indigo-800);
-  padding: 4px;
-  border-radius: var(--radius-s);
-}
-.mhc-mode-btn {
-  background: transparent;
-  border: none;
-  color: var(--parchment-dim);
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-}
-.mhc-mode-btn--active {
-  background: var(--periwinkle);
-  color: var(--ink);
-  font-weight: 600;
-}
-.mhc-dock__time {
-  font-size: 30px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  min-width: 110px;
-  letter-spacing: 1px;
-}
+.mhc-dock__mode { display: flex; gap: 4px; background: rgba(0,0,0,0.2); padding: 4px; border-radius: var(--radius-s); }
+.mhc-mode-btn { background: transparent; border: none; color: var(--parchment-dim); padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+.mhc-mode-btn--active { background: var(--periwinkle); color: var(--ink); font-weight: 600; }
+.mhc-dock__time { font-size: 28px; font-variant-numeric: tabular-nums; font-weight: 700; min-width: 104px; letter-spacing: 1px; text-align: center; }
 .mhc-dock__controls { display: flex; gap: 8px; }
-.mhc-dock__misc { margin-left: auto; display: flex; align-items: center; gap: 14px; }
-.mhc-toggle {
-  font-size: 13px;
-  color: var(--parchment-dim);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
+.mhc-dock__misc { display: flex; align-items: center; gap: 14px; }
+.mhc-toggle { font-size: 13px; color: var(--parchment-dim); display: flex; align-items: center; gap: 5px; cursor: pointer; }
 
 /* ---------- shop drawer ---------- */
 .mhc-drawer {
@@ -422,8 +239,8 @@ button {
   right: 0;
   width: 310px;
   height: 100%;
-  background: var(--indigo-900);
-  border-left: 1px solid rgba(255,255,255,0.08);
+  border-left: 1px solid var(--glass-border);
+  border-radius: 0;
   transform: translateX(100%);
   transition: transform 0.25s ease;
   z-index: 20;
@@ -431,31 +248,19 @@ button {
   overflow-y: auto;
 }
 .mhc-drawer.mhc-drawer--open { transform: translateX(0); }
-.mhc-drawer__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-}
+.mhc-drawer__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .mhc-shop-list { display: flex; flex-direction: column; gap: 10px; }
 .mhc-shop-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--indigo-800);
+  background: rgba(36, 42, 66, 0.6);
   border-radius: var(--radius-s);
   padding: 10px 12px;
   cursor: grab;
   border: 1px solid rgba(255,255,255,0.04);
 }
-.mhc-shop-item__emoji {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
+.mhc-shop-item__emoji { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 24px; }
 .mhc-shop-item__info { flex: 1; font-size: 13px; font-weight: 500; }
 .mhc-shop-item__price { font-size: 12px; color: var(--amber); }
 .mhc-shop-item--locked { opacity: 0.45; cursor: not-allowed; }
@@ -463,10 +268,8 @@ button {
 /* ---------- debug panel ---------- */
 .mhc-debug {
   position: fixed;
-  bottom: 74px;
+  bottom: 86px;
   right: 16px;
-  background: var(--indigo-800);
-  border: 1px solid rgba(255,255,255,0.1);
   border-radius: var(--radius-m);
   padding: 14px;
   display: flex;
@@ -480,17 +283,16 @@ button {
 
 /* ---------- responsive ---------- */
 @media (max-width: 820px) {
-  .mhc-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
-  .mhc-hud { grid-row: 1; flex-direction: row; flex-wrap: wrap; align-items: center; max-height: 220px; }
-  .mhc-hud__pet-card { flex: 1 1 100%; }
-  .mhc-dock { grid-column: 1; }
+  .mhc-hud { width: calc(100vw - 36px); max-height: 46vh; }
+  .mhc-dock { width: calc(100vw - 24px); padding: 10px 14px; }
   .mhc-drawer { width: 86vw; }
-  .mhc-iso-wrap { transform: scale(0.75); margin-top: 60px; }
+  .mhc-stage__hint { display: none; }
 }
 
-/* ---------- reduced motion ---------- */
+/* ---------- reduced motion: scene3d.js checks matchMedia itself for
+   the camera auto-sway; this only needs to cover CSS transitions ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .mhc-body, .mhc-pet--pulse .mhc-body, .mhc-pet--celebrate .mhc-pet-svg, .mhc-star { animation: none !important; }
+  .mhc-drawer { transition: none; }
 }
 
 /* ---------- focus visibility ---------- */
