@@ -5,15 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Micro-Habit — Desk Companion</title>
 <link rel="stylesheet" href="style.css" />
+
+<!--
+  Zero-bundler Three.js: an import map lets js/scene3d.js and
+  js/assets3d.js use bare `import * as THREE from 'three'` the same
+  way they would after an `npm install three`, but resolved straight
+  from a CDN at request time — no build step, works unmodified from a
+  plain static server or GitHub Pages.
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
 
+<!-- Fullscreen WebGL stage — scene3d.js owns everything drawn here -->
+<canvas id="webgl-canvas" class="mhc-canvas"></canvas>
+
 <div class="mhc-app">
 
-  <!-- ===== Left HUD: companion stats & daily habits ===== -->
+  <!-- ===== Left HUD: companion stats & daily habits (glass panel) ===== -->
   <aside class="mhc-hud" aria-label="Companion status">
     <div class="mhc-hud__pet-card">
-      <div id="pet-mount" class="mhc-pet-mount"></div>
       <div class="mhc-hud__stage">
         <span id="stage-label">Egg</span>
         <div class="mhc-progress"><div id="stage-fill" class="mhc-progress__fill"></div></div>
@@ -32,16 +50,9 @@
     <button id="btn-snapshot" class="mhc-btn mhc-btn--ghost">Save snapshot 📸</button>
   </aside>
 
-  <!-- ===== Center stage: isometric room ===== -->
-  <main class="mhc-stage" aria-label="Companion's room">
-    <div class="mhc-iso-wrap">
-      <div class="mhc-iso-grid"></div>
-      <div class="mhc-iso-items"></div>
-    </div>
-    <div class="mhc-stage__hint">Drag items from the shop onto the floor. Click a placed item to pick it up.</div>
-  </main>
+  <div class="mhc-stage__hint">Drag items from the shop onto the floor. Click a placed item to pick it up. Drag to orbit, scroll to zoom.</div>
 
-  <!-- ===== Bottom dock: Pomodoro timer ===== -->
+  <!-- ===== Bottom dock: Pomodoro timer (glass panel) ===== -->
   <footer class="mhc-dock" aria-label="Focus timer">
     <div class="mhc-dock__mode">
       <button id="mode-focus" class="mhc-mode-btn mhc-mode-btn--active" data-mode="focus">Focus</button>
@@ -61,7 +72,7 @@
     </div>
   </footer>
 
-  <!-- ===== Shop drawer (slides in from the right) ===== -->
+  <!-- ===== Shop drawer (slides in from the right, glass panel) ===== -->
   <aside id="shop-drawer" class="mhc-drawer" aria-label="Shop" aria-hidden="true">
     <div class="mhc-drawer__header">
       <h2>Shop</h2>
@@ -83,12 +94,18 @@
 
 </div>
 
+<!--
+  Load order matters: state.js / timer.js / audio.js are classic
+  scripts and run first, populating window.MHC synchronously. app.js
+  is a module (deferred by spec) and runs after them, importing
+  scene3d.js + assets3d.js and wiring everything to the DOM.
+  shareCard.js is classic too, but only *reaches into* window.MHC.scene
+  when the snapshot button is actually clicked, long after app.js has run.
+-->
 <script src="js/state.js"></script>
-<script src="js/petEngine.js"></script>
-<script src="js/roomEngine.js"></script>
 <script src="js/timer.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/shareCard.js"></script>
-<script src="js/app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
